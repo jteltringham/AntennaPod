@@ -1,5 +1,18 @@
 # Test report
 
+## Milestone 2, CI run of 17 December 2026
+
+Commit `95c08d1` on `personal/v0.1` passed every check: signed release build, application ID and manifest audit, unit tests, checkstyle and lint, and the emulator check (side by side with official AntennaPod, database import conversion). The fork now opens on What's New, so the emulator check also confirms that the new Home screen starts without crashing.
+
+New unit tests in `SavedEpisodesTest`:
+
+- Undo after removing from Saved restores the original save date.
+- Sorting by date saved, both directions.
+- The What's New age limit, and Mark older as reviewed only clearing older new marks.
+
+Not covered by CI: the Saved tab, the tab switch, swipe actions, the sort and filter dialogs, and Undo snackbars. These need a check on a phone.
+
+
 ## Milestone 1, CI run of 17 December 2026
 
 Commit `9385ea1` on `personal/v0.1` passed every check in `personal-build.yml` (run time 12 minutes). The unmodified baseline (`baseline/3.13.0`) also built and passed its unit tests and lint, so no pre-existing upstream failures were found.
