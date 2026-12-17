@@ -3,10 +3,10 @@
     <string-array name="nav_drawer_section_tags">
         <item>HomeFragment</item>
         <item>QueueFragment</item>
-        <item>NewEpisodesFragment</item>
         <item>SubscriptionFragment</item>
-        <item>EpisodesFragment</item>
         <item>DownloadsFragment</item>
+        <item>NewEpisodesFragment</item>
+        <item>EpisodesFragment</item>
         <item>PlaybackHistoryFragment</item>
         <item>FavoritesFragment</item>
         <item>StatisticsFragment</item>

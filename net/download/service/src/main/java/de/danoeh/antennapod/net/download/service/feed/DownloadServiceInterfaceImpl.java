@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
     public void downloadNow(Context context, FeedItem item, boolean ignoreConstraints) {
         DBWriter.addSavedItems(Collections.singletonList(item));
+        if (item.isNew()) {
+            DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, Collections.singletonList(item));
+        }
         OneTimeWorkRequest.Builder workRequest = getRequest(context, item, true);
         workRequest.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST);
         if (ignoreConstraints) {
