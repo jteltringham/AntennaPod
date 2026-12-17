@@ -118,7 +118,7 @@ jobs:
             echo "Application ID: ${EXPECTED_ID}"
             echo "Kind: ${APK_KIND}"
             echo "Version name: ${VERSION_NAME}"
-            echo "Version code: ${GITHUB_RUN_NUMBER}"
+            echo "Version code: $("$AAPT2" dump badging "$APK_PATH" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
             echo "Upstream base: AntennaPod ${UPSTREAM_TAG} (${UPSTREAM_COMMIT})"
             echo "Fork commit: ${GITHUB_SHA} (${GITHUB_REF_NAME})"
             echo "Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_SHA}"

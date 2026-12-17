@@ -30,6 +30,9 @@ public class PreferenceUpgrader {
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         SharedPreferences upgraderPrefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         int oldVersion = upgraderPrefs.getInt(PREF_CONFIGURED_VERSION, -1);
+        if (oldVersion > 0 && oldVersion < 1000000) {
+            oldVersion = 3130095;
+        }
         int newVersion = BuildConfig.VERSION_CODE;
 
         if (oldVersion != newVersion) {

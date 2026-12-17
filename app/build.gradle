@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId "io.github.jteltringham.antennapod"
-        versionCode Integer.parseInt(project.findProperty("personalVersionCode") ?: "1")
+        versionCode 3130095 + Integer.parseInt(project.findProperty("personalVersionCode") ?: "0")
         versionName "3.13.0-personal-0.1.0-alpha1"
     }
 

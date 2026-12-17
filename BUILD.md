@@ -29,7 +29,9 @@ The application ID must never change: a different ID is a different app.
 
 The Java package (`namespace`) stays `de.danoeh.antennapod` to keep the diff small. Internal intents and broadcasts already target the app's own package, so the two apps do not interfere. The antennapod.org App Links stay declared, but Android verifies them only for the official app, so such links show a chooser.
 
-`versionName` keeps the upstream version first (`3.13.0-personal-0.1.0-alpha1`), because the User-Agent is `AntennaPod/<versionName>`. `versionCode` is the CI run number, passed as the Gradle property `personalVersionCode` (1 for local builds).
+`versionName` keeps the upstream version first (`3.13.0-personal-0.1.0-alpha1`), because the User-Agent is `AntennaPod/<versionName>`.
+
+`versionCode` is upstream's code for the base release (3130095 for 3.13.0) plus the CI run number, passed as the Gradle property `personalVersionCode` (0 for local builds). Upstream's `PreferenceUpgrader` runs a settings migration for every version code below the one it last saw. A code in upstream's range keeps those migrations from re-running on each personal update. The first personal builds used the bare run number, so `PreferenceUpgrader` treats any saved code below 1,000,000 as 3.13.0.
 
 ## Branches and upstream updates
 
