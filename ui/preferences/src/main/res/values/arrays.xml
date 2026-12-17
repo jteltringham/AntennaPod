@@ -71,12 +71,14 @@
     <string-array name="globalNewEpisodesActionItems">
         <item>@string/feed_new_episodes_action_add_to_inbox</item>
         <item>@string/feed_new_episodes_action_add_to_queue</item>
+        <item>@string/feed_new_episodes_action_add_to_saved</item>
         <item>@string/feed_new_episodes_action_nothing</item>
     </string-array>
 
     <string-array name="globalNewEpisodesActionValues">
         <item>1</item>
         <item>3</item>
+        <item>4</item>
         <item>2</item>
     </string-array>
 
@@ -84,6 +86,7 @@
         <item>@string/global_default</item>
         <item>@string/feed_new_episodes_action_add_to_inbox</item>
         <item>@string/feed_new_episodes_action_add_to_queue</item>
+        <item>@string/feed_new_episodes_action_add_to_saved</item>
         <item>@string/feed_new_episodes_action_nothing</item>
     </string-array>
 
@@ -91,6 +94,7 @@
         <item>0</item>
         <item>1</item>
         <item>3</item>
+        <item>4</item>
         <item>2</item>
     </string-array>
 
