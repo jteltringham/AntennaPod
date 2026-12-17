@@ -21,6 +21,7 @@ permissions:
 env:
   UPSTREAM_TAG: '3.13.0'
   UPSTREAM_COMMIT: '01a0ae43ea8d0e472660d6525df34902820c7520'
+  UPSTREAM_VERSION_CODE: '3130095'
   PERSONAL_APP_ID: 'io.github.jteltringham.antennapod'
   UPSTREAM_APP_ID: 'de.danoeh.antennapod'
 
@@ -143,16 +144,14 @@ jobs:
       - name: Download official AntennaPod for the side-by-side check
         if: env.IS_PERSONAL_REF == 'true'
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           trap 'echo "::error title=Download official AntennaPod::failed at line $LINENO"' ERR
           mkdir -p official
-          gh release view "$UPSTREAM_TAG" -R AntennaPod/AntennaPod --json assets -q '.assets[].name'
-          ASSET=$(gh release view "$UPSTREAM_TAG" -R AntennaPod/AntennaPod --json assets -q '.assets[].name' | grep -i '\.apk$' | grep -vi wear | head -1)
-          gh release download "$UPSTREAM_TAG" -R AntennaPod/AntennaPod -p "$ASSET" -D official
-          echo "OFFICIAL_APK=official/$ASSET" >> "$GITHUB_ENV"
-          "$AAPT2" dump badging "official/$ASSET" | grep "^package:"
+          OFFICIAL_APK="official/AntennaPod-${UPSTREAM_TAG}-fdroid.apk"
+          curl -fsSL --retry 3 -o "$OFFICIAL_APK" "https://f-droid.org/repo/de.danoeh.antennapod_${UPSTREAM_VERSION_CODE}.apk"
+          "$AAPT2" dump badging "$OFFICIAL_APK" | grep "^package:" | tee official/badging.txt
+          grep -q "name='$UPSTREAM_APP_ID' versionCode='$UPSTREAM_VERSION_CODE'" official/badging.txt
+          echo "OFFICIAL_APK=$OFFICIAL_APK" >> "$GITHUB_ENV"
           sudo apt-get install -y sqlite3 > /dev/null
 
       - name: Enable KVM
@@ -194,7 +193,7 @@ jobs:
             echo "- manifest audit (provider authorities and permissions under the application ID)"
             echo "- unit tests (testFreeDebugUnitTest, testDebugUnitTest)"
             echo "- checkstyle and lint"
-            echo "- emulator: installed next to official AntennaPod ${UPSTREAM_TAG}, both launched, imported official database converted downloads into Saved"
+            echo "- emulator: installed next to official AntennaPod ${UPSTREAM_TAG} (F-Droid build), both launched, imported official database converted downloads into Saved"
           } > verified/checks.txt
           cat verified/checks.txt >> "$GITHUB_STEP_SUMMARY"
 

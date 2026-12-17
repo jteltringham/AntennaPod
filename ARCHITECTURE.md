@@ -91,7 +91,7 @@ It contains no URLs, headers or credentials. The download log already shows thes
 CI checks the result on every personal build:
 
 - `personal-manifest-audit.py` reads the built APK's manifest. It fails when the package name differs from the expected ID, or when a provider authority or app-defined permission falls outside it.
-- `personal-emulator-check.sh` installs the APK next to official AntennaPod 3.13.0 on an Android 14 emulator and launches both.
+- `personal-emulator-check.sh` installs the APK next to official AntennaPod 3.13.0 (F-Droid build) on an Android 14 emulator and launches both.
 
 ## Variants (review item 5)
 

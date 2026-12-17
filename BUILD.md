@@ -62,7 +62,7 @@ On every run it:
 
 On personal refs it also:
 
-1. Installs the APK next to official AntennaPod 3.13.0 on an Android 14 emulator and launches both.
+1. Installs the APK next to official AntennaPod 3.13.0 (the F-Droid build, as upstream attaches no APK to its GitHub releases) on an Android 14 emulator and launches both.
 2. Copies a database made by the official app into the fork, as the database import does, and checks that its downloaded episodes became Saved (`personal-emulator-check.sh`).
 3. After all checks pass, uploads the artifact `...-verified`, with `checks.txt` listing what passed.
 4. Publishes the verified APK as a GitHub release for a `personal-v*` tag, or as a pre-release when started manually with "Publish" ticked. Publishing needs the signing key, so baseline builds and test APKs are never published.
