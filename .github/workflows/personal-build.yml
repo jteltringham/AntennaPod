@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish the signed APK as a pre-release'
+        description: 'Publish the verified, signed APK as a pre-release'
         type: boolean
         default: false
 
@@ -21,16 +21,23 @@ permissions:
 env:
   UPSTREAM_TAG: '3.13.0'
   UPSTREAM_COMMIT: '01a0ae43ea8d0e472660d6525df34902820c7520'
+  PERSONAL_APP_ID: 'io.github.jteltringham.antennapod'
+  UPSTREAM_APP_ID: 'de.danoeh.antennapod'
 
 jobs:
   build:
-    name: Build, test and package (free)
+    name: Build, check and package (free)
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
-      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' && secrets.SIGNING_PASSWORD != '' }}
+      IS_PERSONAL_REF: ${{ startsWith(github.ref, 'refs/heads/personal/') || startsWith(github.ref, 'refs/tags/personal-v') }}
+      SIGN_RELEASE: ${{ (startsWith(github.ref, 'refs/heads/personal/') || startsWith(github.ref, 'refs/tags/personal-v')) && secrets.SIGNING_KEYSTORE_BASE64 != '' && secrets.SIGNING_PASSWORD != '' }}
       ORG_GRADLE_PROJECT_personalVersionCode: ${{ github.run_number }}
     steps:
+      - name: Free disk space for the emulator
+        run: |
+          sudo apt-get remove -y firefox google-chrome-stable microsoft-edge-stable snapd azure-cli > /dev/null 2>&1 || true
+          df -h /
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -44,18 +51,19 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       - name: Configure parallel build
         run: echo "org.gradle.parallel=true" >> local.properties
 
       - name: Restore signing key
-        if: env.HAS_SIGNING_KEY == 'true'
+        if: env.SIGN_RELEASE == 'true'
         shell: bash
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/personal.keystore
 
       - name: Build signed release APK
-        if: env.HAS_SIGNING_KEY == 'true'
+        if: env.SIGN_RELEASE == 'true'
         shell: bash
         env:
           ORG_GRADLE_PROJECT_releaseStoreFile: personal.keystore
@@ -64,30 +72,49 @@ jobs:
           ORG_GRADLE_PROJECT_releaseKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           ./gradlew --console=plain :app:assembleFreeRelease 2>&1 | tee -a gradle.log
+          rm -f app/personal.keystore
           echo "APK_PATH=app/build/outputs/apk/free/release/app-free-release.apk" >> "$GITHUB_ENV"
           echo "APK_KIND=release, signed with the personal key" >> "$GITHUB_ENV"
+          echo "ID_SUFFIX=" >> "$GITHUB_ENV"
 
-      - name: Build test APK (no signing key configured)
-        if: env.HAS_SIGNING_KEY != 'true'
+      - name: Build test APK (debug key)
+        if: env.SIGN_RELEASE != 'true'
         shell: bash
         run: |
           ./gradlew --console=plain :app:assembleFreeDebug 2>&1 | tee -a gradle.log
           echo "APK_PATH=app/build/outputs/apk/free/debug/app-free-debug.apk" >> "$GITHUB_ENV"
-          echo "APK_KIND=debug test build, signed with a throwaway key (cannot be updated in place)" >> "$GITHUB_ENV"
+          echo "APK_KIND=debug test build, throwaway key, cannot be updated in place" >> "$GITHUB_ENV"
+          echo "ID_SUFFIX=.debug" >> "$GITHUB_ENV"
+
+      - name: Verify application ID and audit the manifest
+        shell: bash
+        run: |
+          trap 'echo "::error title=Verify application ID::failed at line $LINENO"' ERR
+          AAPT2="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt2"
+          if [[ "$IS_PERSONAL_REF" == 'true' ]]; then BASE_ID="$PERSONAL_APP_ID"; else BASE_ID="$UPSTREAM_APP_ID"; fi
+          EXPECTED_ID="${BASE_ID}${ID_SUFFIX}"
+          echo "EXPECTED_ID=$EXPECTED_ID" >> "$GITHUB_ENV"
+          echo "AAPT2=$AAPT2" >> "$GITHUB_ENV"
+          mkdir -p dist
+          "$AAPT2" dump badging "$APK_PATH" | grep "^package:"
+          python3 .github/workflows/personal-manifest-audit.py "$APK_PATH" "$AAPT2" "$EXPECTED_ID" dist/manifest-audit.txt
+          cat dist/manifest-audit.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Package APK
         shell: bash
         run: |
+          trap 'echo "::error title=Package APK::failed at line $LINENO"' ERR
           VERSION_NAME=$(sed -n 's/^ *versionName "\(.*\)"/\1/p' app/build.gradle | head -1)
-          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
-          mkdir -p dist
           NAME="AntennaPod-Personal-${VERSION_NAME}-build${GITHUB_RUN_NUMBER}"
-          if [[ "$HAS_SIGNING_KEY" != 'true' ]]; then NAME="${NAME}-test"; fi
+          if [[ "$SIGN_RELEASE" != 'true' ]]; then NAME="${NAME}-test"; fi
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
           cp "$APK_PATH" "dist/${NAME}.apk"
           (cd dist && sha256sum "${NAME}.apk" > "${NAME}.apk.sha256")
           {
             echo "AntennaPod Personal (free variant)"
             echo "APK: ${NAME}.apk"
+            echo "Application ID: ${EXPECTED_ID}"
             echo "Kind: ${APK_KIND}"
             echo "Version name: ${VERSION_NAME}"
             echo "Version code: ${GITHUB_RUN_NUMBER}"
@@ -99,9 +126,10 @@ jobs:
           } > dist/build-info.txt
           cat dist/build-info.txt
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Upload unverified APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: antennapod-personal-build${{ github.run_number }}
+          name: antennapod-personal-build${{ github.run_number }}-UNVERIFIED
           path: dist/
 
       - name: Unit tests
@@ -112,19 +140,79 @@ jobs:
         shell: bash
         run: ./gradlew --console=plain checkstyle lint 2>&1 | tee -a gradle.log
 
+      - name: Download official AntennaPod for the side-by-side check
+        if: env.IS_PERSONAL_REF == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          trap 'echo "::error title=Download official AntennaPod::failed at line $LINENO"' ERR
+          mkdir -p official
+          gh release view "$UPSTREAM_TAG" -R AntennaPod/AntennaPod --json assets -q '.assets[].name'
+          ASSET=$(gh release view "$UPSTREAM_TAG" -R AntennaPod/AntennaPod --json assets -q '.assets[].name' | grep -i '\.apk$' | grep -vi wear | head -1)
+          gh release download "$UPSTREAM_TAG" -R AntennaPod/AntennaPod -p "$ASSET" -D official
+          echo "OFFICIAL_APK=official/$ASSET" >> "$GITHUB_ENV"
+          "$AAPT2" dump badging "official/$ASSET" | grep "^package:"
+          sudo apt-get install -y sqlite3 > /dev/null
+
+      - name: Enable KVM
+        if: env.IS_PERSONAL_REF == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator check (side-by-side install and database import)
+        if: env.IS_PERSONAL_REF == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/workflows/personal-emulator-check.sh "dist/${{ env.APK_NAME }}.apk" "${{ env.OFFICIAL_APK }}" "${{ env.EXPECTED_ID }}" dist/emulator-check.txt
+
       - name: Report errors as annotations
         if: failure()
         shell: bash
         run: python3 .github/workflows/personal-annotate.py
 
+      - name: Mark as verified
+        if: env.IS_PERSONAL_REF == 'true'
+        shell: bash
+        run: |
+          trap 'echo "::error title=Mark as verified::failed at line $LINENO"' ERR
+          mkdir -p verified
+          cp "dist/${APK_NAME}.apk" "verified/${APK_NAME}-verified.apk"
+          (cd verified && sha256sum "${APK_NAME}-verified.apk" > "${APK_NAME}-verified.apk.sha256")
+          cp dist/build-info.txt dist/manifest-audit.txt dist/emulator-check.txt verified/
+          {
+            echo "Checks passed for ${GITHUB_SHA}:"
+            echo "- build of the free variant, application ID ${EXPECTED_ID}"
+            echo "- manifest audit (provider authorities and permissions under the application ID)"
+            echo "- unit tests (testFreeDebugUnitTest, testDebugUnitTest)"
+            echo "- checkstyle and lint"
+            echo "- emulator: installed next to official AntennaPod ${UPSTREAM_TAG}, both launched, imported official database converted downloads into Saved"
+          } > verified/checks.txt
+          cat verified/checks.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified APK
+        if: env.IS_PERSONAL_REF == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: antennapod-personal-build${{ github.run_number }}-verified
+          path: verified/
+
       - name: Publish release
-        if: success() && env.HAS_SIGNING_KEY == 'true' && (startsWith(github.ref, 'refs/tags/personal-v') || inputs.publish)
+        if: env.SIGN_RELEASE == 'true' && (startsWith(github.ref, 'refs/tags/personal-v') || inputs.publish)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            gh release create "$GITHUB_REF_NAME" dist/* --title "AntennaPod Personal ${GITHUB_REF_NAME#personal-v}" --notes-file dist/build-info.txt
+            gh release create "$GITHUB_REF_NAME" verified/* --title "AntennaPod Personal ${GITHUB_REF_NAME#personal-v}" --notes-file verified/checks.txt
           else
-            gh release create "personal-build-${GITHUB_RUN_NUMBER}" dist/* --target "$GITHUB_SHA" --prerelease --title "AntennaPod Personal ${VERSION_NAME} (build ${GITHUB_RUN_NUMBER})" --notes-file dist/build-info.txt
+            gh release create "personal-build-${GITHUB_RUN_NUMBER}" verified/* --target "$GITHUB_SHA" --prerelease --title "AntennaPod Personal ${VERSION_NAME} (build ${GITHUB_RUN_NUMBER})" --notes-file verified/checks.txt
           fi
