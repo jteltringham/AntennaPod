@@ -31,6 +31,22 @@ def parse(apk, aapt2):
     return root
 
 
+def resource_strings(apk, aapt2):
+    output = subprocess.run([aapt2, "dump", "resources", apk], check=True, capture_output=True, text=True).stdout
+    values = {}
+    current = None
+    for line in output.splitlines():
+        stripped = line.strip()
+        match = re.match(r'^resource (0x[0-9a-f]+) ', stripped)
+        if match:
+            current = match.group(1)
+            continue
+        match = re.match(r'^\(.*?\) "(.*)"$', stripped)
+        if match and current and current not in values:
+            values[current] = match.group(1)
+    return values
+
+
 def walk(node):
     yield node
     for child in node["children"]:
@@ -40,7 +56,9 @@ def walk(node):
 def main():
     apk, aapt2, expected_package, report_path = sys.argv[1:5]
     root = parse(apk, aapt2)
+    strings = resource_strings(apk, aapt2)
     nodes = list(walk(root))
+    application_nodes = [n for c in root["children"] if c["tag"] == "application" for n in walk(c)]
     package = root["attrs"].get("package")
     errors = []
     lines = ["Manifest audit", "APK: " + apk, "Package: " + str(package)]
@@ -49,9 +67,12 @@ def main():
 
     lines.append("")
     lines.append("Content provider authorities:")
-    for node in nodes:
+    for node in application_nodes:
         if node["tag"] == "provider":
-            for authority in node["attrs"].get("authorities", "").split(";"):
+            value = node["attrs"].get("authorities", "")
+            if value.startswith("@0x"):
+                value = strings.get(value[1:], value)
+            for authority in value.split(";"):
                 ok = authority.startswith(expected_package + ".") or authority == expected_package
                 lines.append("  %s %s (%s)" % ("ok  " if ok else "FAIL", authority, node["attrs"].get("name")))
                 if not ok:
@@ -59,7 +80,7 @@ def main():
 
     lines.append("")
     lines.append("Permissions defined by the app:")
-    for node in nodes:
+    for node in root["children"]:
         if node["tag"] == "permission":
             name = node["attrs"].get("name", "")
             ok = name.startswith(expected_package + ".")
