@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Notification;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +19,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import de.danoeh.antennapod.net.download.service.NetworkDiagnostics;
 import de.danoeh.antennapod.net.download.service.R;
 import de.danoeh.antennapod.net.download.service.feed.local.LocalFeedUpdater;
 import de.danoeh.antennapod.net.download.service.feed.remote.DefaultDownloaderFactory;
@@ -52,6 +55,7 @@ public class FeedUpdateWorker extends Worker {
 
     private final NewEpisodesNotification newEpisodesNotification;
     private final NotificationManagerCompat notificationManager;
+    private volatile String executionMode = NetworkDiagnostics.MODE_BACKGROUND;
 
     public FeedUpdateWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -69,6 +73,9 @@ public class FeedUpdateWorker extends Worker {
         boolean allAreLocal = true;
         boolean force = false;
         boolean isAutomaticRefresh = !getInputData().getBoolean(FeedUpdateManagerImpl.EXTRA_MANUAL, false);
+        if (!isAutomaticRefresh) {
+            executionMode = tryRunInForeground();
+        }
         boolean isAutomaticRefreshEnabled = !UserPreferences.isAutoUpdateDisabled();
         if (feedId == -1) { // Update all
             toUpdate = DBReader.getFeedList();
@@ -155,7 +162,25 @@ public class FeedUpdateWorker extends Worker {
     @NonNull
     @Override
     public ListenableFuture<ForegroundInfo> getForegroundInfoAsync() {
-        return Futures.immediateFuture(new ForegroundInfo(R.id.notification_updating_feeds, createNotification(null)));
+        return Futures.immediateFuture(createForegroundInfo());
+    }
+
+    private ForegroundInfo createForegroundInfo() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            return new ForegroundInfo(R.id.notification_updating_feeds, createNotification(null),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        }
+        return new ForegroundInfo(R.id.notification_updating_feeds, createNotification(null));
+    }
+
+    private String tryRunInForeground() {
+        try {
+            setForegroundAsync(createForegroundInfo()).get();
+            return NetworkDiagnostics.MODE_FOREGROUND;
+        } catch (Exception e) {
+            Log.d(TAG, "Unable to refresh in the foreground: " + e);
+            return NetworkDiagnostics.MODE_FOREGROUND_REFUSED;
+        }
     }
 
     private void refreshFeeds(List<Feed> toUpdate, boolean force) {
@@ -183,6 +208,7 @@ public class FeedUpdateWorker extends Worker {
                     DownloadResult status = new DownloadResult(feed.getTitle(),
                             feed.getId(), Feed.FEEDFILETYPE_FEED, false,
                             DownloadError.ERROR_IO_ERROR, e.getMessage());
+                    NetworkDiagnostics.appendTo(getApplicationContext(), status, executionMode);
                     DBWriter.addDownloadStatus(status);
                 }
                 synchronized (notificationRemainingFeeds) {
@@ -226,6 +252,7 @@ public class FeedUpdateWorker extends Worker {
                 return null;
             }
             DBWriter.setFeedLastUpdateFailed(request.getFeedfileId(), true);
+            NetworkDiagnostics.appendTo(getApplicationContext(), downloader.getResult(), executionMode);
             DBWriter.addDownloadStatus(downloader.getResult());
             return null;
         }

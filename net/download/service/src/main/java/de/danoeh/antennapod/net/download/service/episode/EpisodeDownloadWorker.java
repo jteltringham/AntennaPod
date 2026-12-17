@@ -7,7 +7,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -18,6 +20,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import de.danoeh.antennapod.net.download.service.NetworkDiagnostics;
 import de.danoeh.antennapod.net.download.service.R;
 import de.danoeh.antennapod.net.download.service.feed.remote.DefaultDownloaderFactory;
 import de.danoeh.antennapod.net.download.service.feed.remote.Downloader;
@@ -27,6 +30,7 @@ import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.download.DownloadError;
 import de.danoeh.antennapod.model.download.DownloadResult;
+import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.download.DownloadRequest;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
@@ -37,6 +41,7 @@ import org.greenrobot.eventbus.EventBus;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +52,7 @@ public class EpisodeDownloadWorker extends Worker {
     private static final Map<String, Integer> notificationProgress = new HashMap<>();
 
     private Downloader downloader = null;
+    private String executionMode = NetworkDiagnostics.MODE_BACKGROUND;
 
     public EpisodeDownloadWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -59,6 +65,12 @@ public class EpisodeDownloadWorker extends Worker {
         FeedMedia media = DBReader.getFeedMedia(mediaId);
         if (media == null) {
             return Result.failure();
+        }
+        if (getInputData().getBoolean(DownloadServiceInterface.WORK_DATA_USER_INITIATED, false)) {
+            if (getRunAttemptCount() == 0) {
+                ensureSaved(media);
+            }
+            executionMode = tryRunInForeground();
         }
 
         DownloadRequest request = DownloadRequestCreator.create(media).build();
@@ -131,8 +143,37 @@ public class EpisodeDownloadWorker extends Worker {
     @NonNull
     @Override
     public ListenableFuture<ForegroundInfo> getForegroundInfoAsync() {
-        return Futures.immediateFuture(
-                new ForegroundInfo(R.id.notification_downloading, generateProgressNotification()));
+        return Futures.immediateFuture(createForegroundInfo());
+    }
+
+    private ForegroundInfo createForegroundInfo() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            return new ForegroundInfo(R.id.notification_downloading, generateProgressNotification(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        }
+        return new ForegroundInfo(R.id.notification_downloading, generateProgressNotification());
+    }
+
+    private String tryRunInForeground() {
+        try {
+            setForegroundAsync(createForegroundInfo()).get();
+            return NetworkDiagnostics.MODE_FOREGROUND;
+        } catch (Exception e) {
+            Log.d(TAG, "Unable to run download in the foreground: " + e);
+            return NetworkDiagnostics.MODE_FOREGROUND_REFUSED;
+        }
+    }
+
+    private void ensureSaved(FeedMedia media) {
+        FeedItem item = DBReader.getFeedItem(media.getItemId());
+        if (item == null || item.isTagged(FeedItem.TAG_SAVED)) {
+            return;
+        }
+        try {
+            DBWriter.addSavedItems(Collections.singletonList(item)).get();
+        } catch (Exception e) {
+            Log.e(TAG, "Unable to save episode before downloading: " + e.getMessage());
+        }
     }
 
     private Result performDownload(FeedMedia media, DownloadRequest request) {
@@ -171,6 +212,7 @@ public class EpisodeDownloadWorker extends Worker {
         try {
             downloader.call();
         } catch (Exception e) {
+            NetworkDiagnostics.appendTo(getApplicationContext(), downloader.getResult(), executionMode);
             DBWriter.addDownloadStatus(downloader.getResult());
             sendErrorNotification(request.getTitle());
             return Result.failure();
@@ -204,6 +246,7 @@ public class EpisodeDownloadWorker extends Worker {
         }
 
         Log.e(TAG, "Download failed");
+        NetworkDiagnostics.appendTo(getApplicationContext(), status, executionMode);
         DBWriter.addDownloadStatus(status);
         if (status.getReason() == DownloadError.ERROR_FORBIDDEN
                 || status.getReason() == DownloadError.ERROR_NOT_FOUND

@@ -14,6 +14,7 @@ public abstract class DownloadServiceInterface {
     public static final String WORK_DATA_PROGRESS = "progress";
     public static final String WORK_DATA_MEDIA_ID = "media_id";
     public static final String WORK_DATA_WAS_QUEUED = "was_queued";
+    public static final String WORK_DATA_USER_INITIATED = "user_initiated";
     private static DownloadServiceInterface impl;
     private Map<String, DownloadStatus> currentDownloads = new HashMap<>();
 

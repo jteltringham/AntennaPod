@@ -18,6 +18,7 @@ import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -25,7 +26,8 @@ import java.util.concurrent.TimeUnit;
 
 public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
     public void downloadNow(Context context, FeedItem item, boolean ignoreConstraints) {
-        OneTimeWorkRequest.Builder workRequest = getRequest(context, item);
+        DBWriter.addSavedItems(Collections.singletonList(item));
+        OneTimeWorkRequest.Builder workRequest = getRequest(context, item, true);
         workRequest.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST);
         if (ignoreConstraints) {
             workRequest.setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build());
@@ -40,13 +42,13 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
         if (item.isDownloaded()) {
             return;
         }
-        OneTimeWorkRequest.Builder workRequest = getRequest(context, item);
+        OneTimeWorkRequest.Builder workRequest = getRequest(context, item, false);
         workRequest.setConstraints(getConstraints());
         WorkManager.getInstance(context).enqueueUniqueWork(item.getMedia().getDownloadUrl(),
                 ExistingWorkPolicy.KEEP, workRequest.build());
     }
 
-    private static OneTimeWorkRequest.Builder getRequest(Context context, FeedItem item) {
+    private static OneTimeWorkRequest.Builder getRequest(Context context, FeedItem item, boolean userInitiated) {
         OneTimeWorkRequest.Builder workRequest = new OneTimeWorkRequest.Builder(EpisodeDownloadWorker.class)
                 .setInitialDelay(0L, TimeUnit.MILLISECONDS)
                 .addTag(DownloadServiceInterface.WORK_TAG)
@@ -55,7 +57,8 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
             DBWriter.addQueueItem(context, item);
             workRequest.addTag(DownloadServiceInterface.WORK_DATA_WAS_QUEUED);
         }
-        workRequest.setInputData(new Data.Builder().putLong(WORK_DATA_MEDIA_ID, item.getMedia().getId()).build());
+        workRequest.setInputData(new Data.Builder().putLong(WORK_DATA_MEDIA_ID, item.getMedia().getId())
+                .putBoolean(WORK_DATA_USER_INITIATED, userInitiated).build());
         return workRequest;
     }
 
