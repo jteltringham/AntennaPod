@@ -23,6 +23,8 @@ import de.danoeh.antennapod.ui.screen.download.CompletedDownloadsFragment;
 import de.danoeh.antennapod.ui.screen.FavoritesFragment;
 import de.danoeh.antennapod.ui.screen.InboxFragment;
 import de.danoeh.antennapod.ui.screen.PlaybackHistoryFragment;
+import de.danoeh.antennapod.ui.screen.home.SavedFragment;
+import de.danoeh.antennapod.ui.screen.home.WhatsNewFragment;
 import de.danoeh.antennapod.ui.screen.queue.QueueFragment;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
@@ -41,7 +43,7 @@ public class SwipeActions extends ItemTouchHelper.SimpleCallback implements Life
                     new RemoveFromFavoritesSwipeAction(), new TogglePlaybackStateSwipeAction(),
                     new RemoveFromQueueSwipeAction(), new DeleteSwipeAction(),
                     new RemoveFromHistorySwipeAction(), new MoveToTopSwipeAction(),
-                    new MoveToBottomSwipeAction(), new ShareSwipeAction()));
+                    new MoveToBottomSwipeAction(), new ShareSwipeAction(), new SaveSwipeAction()));
 
     private final Fragment fragment;
     private final String tag;
@@ -119,6 +121,12 @@ public class SwipeActions extends ItemTouchHelper.SimpleCallback implements Life
                 break;
             case FavoritesFragment.TAG:
                 defaultActions = SwipeAction.REMOVE_FROM_FAVORITES + "," + SwipeAction.REMOVE_FROM_FAVORITES;
+                break;
+            case WhatsNewFragment.TAG:
+                defaultActions = SwipeAction.SAVE + "," + SwipeAction.REMOVE_FROM_INBOX;
+                break;
+            case SavedFragment.TAG:
+                defaultActions = SwipeAction.ADD_TO_QUEUE + "," + SwipeAction.SAVE;
                 break;
             default:
             case AllEpisodesFragment.TAG:

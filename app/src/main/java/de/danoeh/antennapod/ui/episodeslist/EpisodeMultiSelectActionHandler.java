@@ -54,6 +54,10 @@ public class EpisodeMultiSelectActionHandler {
             downloadChecked(items);
         } else if (actionId == R.id.remove_item) {
             LocalDeleteModal.showLocalFeedDeleteWarningIfNecessary(activity, items, () -> deleteChecked(items));
+        } else if (actionId == R.id.save_item) {
+            SaveActions.save(activity, items);
+        } else if (actionId == R.id.remove_from_saved_item) {
+            SaveActions.removeWithUndo(activity, items);
         } else if (actionId == R.id.add_to_favorites_item) {
             addToFavoritesChecked(items);
         } else if (actionId == R.id.remove_from_favorites_item) {

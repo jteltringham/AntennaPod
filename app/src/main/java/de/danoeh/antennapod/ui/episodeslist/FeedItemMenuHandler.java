@@ -71,6 +71,8 @@ public class FeedItemMenuHandler {
         boolean canDownload = false;
         boolean canAddFavorite = false;
         boolean canRemoveFavorite = false;
+        boolean canSave = false;
+        boolean canRemoveSaved = false;
         boolean canShowTranscript = false;
         boolean canShowSocialInteract = false;
 
@@ -91,6 +93,8 @@ public class FeedItemMenuHandler {
             canDownload |= hasMedia && !item.getMedia().isDownloaded() && !isDownloading;
             canAddFavorite |= !item.isTagged(FeedItem.TAG_FAVORITE);
             canRemoveFavorite |= item.isTagged(FeedItem.TAG_FAVORITE);
+            canSave |= !item.isTagged(FeedItem.TAG_SAVED);
+            canRemoveSaved |= item.isTagged(FeedItem.TAG_SAVED);
             canShowTranscript |= item.hasTranscript();
             canShowSocialInteract |= item.getSocialInteractUrl() != null;
         }
@@ -102,6 +106,9 @@ public class FeedItemMenuHandler {
             canShowSocialInteract = false;
             if (canAddFavorite) {
                 canRemoveFavorite = false;
+            }
+            if (canSave) {
+                canRemoveSaved = false;
             }
         }
 
@@ -125,6 +132,8 @@ public class FeedItemMenuHandler {
             setItemTitle(menu, R.id.mark_unread_item, R.string.mark_as_unplayed_label);
         }
 
+        setItemVisibility(menu, R.id.save_item, canSave);
+        setItemVisibility(menu, R.id.remove_from_saved_item, canRemoveSaved);
         setItemVisibility(menu, R.id.add_to_favorites_item, canAddFavorite);
         setItemVisibility(menu, R.id.remove_from_favorites_item, canRemoveFavorite);
         setItemVisibility(menu, R.id.remove_item, canDelete);
@@ -200,6 +209,10 @@ public class FeedItemMenuHandler {
             DBWriter.addQueueItem(context, selectedItem);
         } else if (menuItemId == R.id.remove_from_queue_item) {
             DBWriter.removeQueueItem(context, true, selectedItem);
+        } else if (menuItemId == R.id.save_item) {
+            SaveActions.save(context, Collections.singletonList(selectedItem));
+        } else if (menuItemId == R.id.remove_from_saved_item) {
+            SaveActions.removeWithUndo(context, Collections.singletonList(selectedItem));
         } else if (menuItemId == R.id.add_to_favorites_item) {
             DBWriter.addFavoriteItems(Collections.singletonList(selectedItem));
         } else if (menuItemId == R.id.remove_from_favorites_item) {

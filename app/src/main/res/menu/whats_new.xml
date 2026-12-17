@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:custom="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/whats_new_age_item"
+        android:title="@string/whats_new_age_label"
+        custom:showAsAction="never" />
+
+    <item
+        android:id="@+id/whats_new_mark_older_item"
+        android:title="@string/whats_new_mark_older_label"
+        custom:showAsAction="never" />
+
+</menu>

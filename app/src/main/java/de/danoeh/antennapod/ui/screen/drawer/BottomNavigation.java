@@ -50,7 +50,7 @@ public class BottomNavigation {
 
         Menu menu = bottomNavigationView.getMenu();
         menu.clear();
-        int maxItems = Math.min(5, bottomNavigationView.getMaxItemCount());
+        int maxItems = Math.min(4, bottomNavigationView.getMaxItemCount());
         for (int i = 0; i < drawerItems.size() && i < maxItems - 1; i++) {
             String tag = drawerItems.get(i);
             MenuItem item = menu.add(0, NavigationNames.getBottomNavigationItemId(tag),
@@ -64,7 +64,7 @@ public class BottomNavigation {
     }
 
     private void updateBottomNavigationBadgeIfNeeded() {
-        if (bottomNavigationView == null) {
+        if (bottomNavigationView != null) {
             return;
         } else if (bottomNavigationView.getMenu().findItem(R.id.bottom_navigation_inbox) == null) {
             return;
@@ -98,7 +98,7 @@ public class BottomNavigation {
         drawerItems.remove(NavListAdapter.SUBSCRIPTION_LIST_TAG);
 
         final List<MenuItem> popupMenuItems = new ArrayList<>();
-        int maxItems = Math.min(5, bottomNavigationView.getMaxItemCount());
+        int maxItems = Math.min(4, bottomNavigationView.getMaxItemCount());
         for (int i = maxItems - 1; i < drawerItems.size(); i++) {
             String tag = drawerItems.get(i);
             MenuItem item = new MenuBuilder(context).add(0, NavigationNames.getBottomNavigationItemId(tag),

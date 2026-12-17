@@ -48,6 +48,16 @@
         android:title="@string/remove_inbox_label" />
 
     <item
+        android:id="@+id/save_item"
+        android:icon="@drawable/ic_bookmark"
+        android:title="@string/save_label" />
+
+    <item
+        android:id="@+id/remove_from_saved_item"
+        android:icon="@drawable/ic_bookmark_border"
+        android:title="@string/remove_from_saved_label" />
+
+    <item
         android:id="@+id/add_to_favorites_item"
         android:icon="@drawable/ic_star"
         android:title="@string/add_to_favorite_label" />

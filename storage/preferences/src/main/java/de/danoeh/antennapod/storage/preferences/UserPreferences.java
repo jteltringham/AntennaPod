@@ -72,6 +72,9 @@ public abstract class UserPreferences {
     public static final String PREF_NEW_EPISODES_ACTION = "prefNewEpisodesAction";
     private static final String PREF_DOWNLOADS_SORTED_ORDER = "prefDownloadSortedOrder";
     private static final String PREF_INBOX_SORTED_ORDER = "prefInboxSortedOrder";
+    private static final String PREF_WHATS_NEW_MAX_AGE_DAYS = "prefWhatsNewMaxAgeDays";
+    private static final String PREF_SAVED_SORT_ORDER = "prefSavedSortOrder";
+    private static final String PREF_SAVED_FILTER = "prefSavedFilter";
 
     // Episode
     public static final String PREF_SORT_ALL_EPISODES = "prefEpisodesSort";
@@ -298,7 +301,7 @@ public abstract class UserPreferences {
     }
 
     public static FeedCounter getFeedCounterSetting() {
-        String value = prefs.getString(PREF_DRAWER_FEED_COUNTER, "" + FeedCounter.SHOW_NEW.id);
+        String value = prefs.getString(PREF_DRAWER_FEED_COUNTER, "" + FeedCounter.SHOW_NONE.id);
         return FeedCounter.fromOrdinal(Integer.parseInt(value));
     }
 
@@ -793,7 +796,7 @@ public abstract class UserPreferences {
     }
 
     public static boolean isStreamOverDownload() {
-        return prefs.getBoolean(PREF_STREAM_OVER_DOWNLOAD, false);
+        return prefs.getBoolean(PREF_STREAM_OVER_DOWNLOAD, true);
     }
 
     public static void setStreamOverDownload(boolean stream) {
@@ -869,6 +872,31 @@ public abstract class UserPreferences {
 
     public static void setInboxSortedOrder(SortOrder sortOrder) {
         prefs.edit().putString(PREF_INBOX_SORTED_ORDER, "" + sortOrder.code).apply();
+    }
+
+    public static int getWhatsNewMaxAgeDays() {
+        return prefs.getInt(PREF_WHATS_NEW_MAX_AGE_DAYS, 30);
+    }
+
+    public static void setWhatsNewMaxAgeDays(int days) {
+        prefs.edit().putInt(PREF_WHATS_NEW_MAX_AGE_DAYS, days).apply();
+    }
+
+    public static SortOrder getSavedSortOrder() {
+        String sortOrderStr = prefs.getString(PREF_SAVED_SORT_ORDER, "" + SortOrder.SAVED_NEW_OLD.code);
+        return SortOrder.fromCodeString(sortOrderStr);
+    }
+
+    public static void setSavedSortOrder(SortOrder sortOrder) {
+        prefs.edit().putString(PREF_SAVED_SORT_ORDER, "" + sortOrder.code).apply();
+    }
+
+    public static String getSavedFilter() {
+        return prefs.getString(PREF_SAVED_FILTER, "");
+    }
+
+    public static void setSavedFilter(String filter) {
+        prefs.edit().putString(PREF_SAVED_FILTER, filter).apply();
     }
 
     public static SubscriptionsFilter getSubscriptionsFilter() {

@@ -22,13 +22,13 @@ public class StreamActionButton extends ItemActionButton {
     @Override
     @StringRes
     public int getLabel() {
-        return R.string.stream_label;
+        return R.string.play_label;
     }
 
     @Override
     @DrawableRes
     public int getDrawable() {
-        return R.drawable.ic_stream;
+        return R.drawable.ic_play_24dp;
     }
 
     @Override

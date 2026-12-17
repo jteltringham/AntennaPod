@@ -294,6 +294,42 @@
         <item quantity="other">%d episodes added to favorites.</item>
     </plurals>
     <string name="remove_from_favorite_label">Remove from favorites</string>
+    <string name="whats_new_label">What\'s New</string>
+    <string name="saved_label">Saved</string>
+    <string name="save_label">Save</string>
+    <string name="remove_from_saved_label">Remove from Saved</string>
+    <string name="save_or_remove_label">Save / remove from Saved</string>
+    <string name="is_saved_label">Saved</string>
+    <string name="available_offline_label">Available offline</string>
+    <plurals name="added_to_saved_message">
+        <item quantity="one">%d episode added to Saved.</item>
+        <item quantity="other">%d episodes added to Saved.</item>
+    </plurals>
+    <plurals name="removed_from_saved_message">
+        <item quantity="one">%d episode removed from Saved.</item>
+        <item quantity="other">%d episodes removed from Saved.</item>
+    </plurals>
+    <string name="whats_new_age_label">Show episodes from</string>
+    <plurals name="whats_new_age_days">
+        <item quantity="one">The last %d day</item>
+        <item quantity="other">The last %d days</item>
+    </plurals>
+    <string name="whats_new_age_no_limit">Any time</string>
+    <string name="whats_new_mark_older_label">Mark older as reviewed</string>
+    <plurals name="whats_new_mark_older_confirmation">
+        <item quantity="one">Remove the new mark from episodes published more than %d day ago? They stay in their podcasts.</item>
+        <item quantity="other">Remove the new mark from episodes published more than %d days ago? They stay in their podcasts.</item>
+    </plurals>
+    <string name="whats_new_mark_older_unavailable">Choose an age limit first, under Show episodes from.</string>
+    <string name="whats_new_empty_head">Nothing new</string>
+    <string name="whats_new_empty_text">New episodes from your podcasts appear here.</string>
+    <string name="saved_empty_head">No saved episodes</string>
+    <string name="saved_empty_text">Save episodes to keep them here, downloaded or not.</string>
+    <string name="sort_date_saved">Date saved</string>
+    <string name="saved_filter_all">All</string>
+    <string name="saved_filter_unplayed">Unplayed</string>
+    <string name="saved_filter_in_progress">In progress</string>
+    <string name="saved_filter_offline">Offline</string>
     <plurals name="removed_from_favorites_message">
         <item quantity="one">%d episode removed from favorites.</item>
         <item quantity="other">%d episodes removed from favorites.</item>

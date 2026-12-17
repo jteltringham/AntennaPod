@@ -74,6 +74,9 @@ import de.danoeh.antennapod.ui.screen.drawer.NavigationNames;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 import de.danoeh.antennapod.ui.screen.feed.FeedItemlistFragment;
 import de.danoeh.antennapod.ui.screen.home.HomeFragment;
+import de.danoeh.antennapod.ui.screen.home.HomeTabs;
+import de.danoeh.antennapod.ui.screen.home.SavedFragment;
+import de.danoeh.antennapod.ui.screen.home.WhatsNewFragment;
 import de.danoeh.antennapod.ui.screen.playback.audio.AudioPlayerFragment;
 import de.danoeh.antennapod.ui.screen.preferences.PreferenceActivity;
 import de.danoeh.antennapod.ui.screen.queue.QueueFragment;
@@ -421,7 +424,13 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         Fragment fragment;
         switch (tag) {
             case HomeFragment.TAG:
-                fragment = new HomeFragment();
+                fragment = HomeTabs.createLastSelected(this);
+                break;
+            case WhatsNewFragment.TAG:
+                fragment = new WhatsNewFragment();
+                break;
+            case SavedFragment.TAG:
+                fragment = new SavedFragment();
                 break;
             case QueueFragment.TAG:
                 fragment = new QueueFragment();
@@ -455,7 +464,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                 break;
             default:
                 // default to home screen
-                fragment = new HomeFragment();
+                fragment = HomeTabs.createLastSelected(this);
                 args = null;
                 break;
         }
