@@ -557,6 +557,43 @@ public class DBWriter {
         });
     }
 
+    public static Future<?> toggleSavedItem(final FeedItem item) {
+        if (item.isTagged(FeedItem.TAG_SAVED)) {
+            return removeSavedItems(Collections.singletonList(item));
+        } else {
+            return addSavedItems(Collections.singletonList(item));
+        }
+    }
+
+    public static Future<?> addSavedItems(final List<FeedItem> items) {
+        return addSavedItems(items, PodDBAdapter.SAVED_ORIGIN_USER);
+    }
+
+    public static Future<?> addSavedItems(final List<FeedItem> items, final int origin) {
+        for (FeedItem item : items) {
+            item.addTag(FeedItem.TAG_SAVED);
+        }
+        final long savedAt = System.currentTimeMillis();
+        return runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+            adapter.addSavedItems(items, savedAt, origin);
+            adapter.close();
+            EventBus.getDefault().post(new FeedItemEvent(items, false));
+        });
+    }
+
+    public static Future<?> removeSavedItems(final List<FeedItem> items) {
+        for (FeedItem item : items) {
+            item.removeTag(FeedItem.TAG_SAVED);
+        }
+        return runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+            adapter.removeSavedItems(items);
+            adapter.close();
+            EventBus.getDefault().post(new FeedItemEvent(items, false));
+        });
+    }
+
     /**
      * Changes the position of a FeedItem in the queue.
      *

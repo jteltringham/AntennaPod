@@ -42,7 +42,8 @@ public class FeedPreferences implements Serializable {
         GLOBAL(0),
         ADD_TO_INBOX(1),
         ADD_TO_QUEUE(3),
-        NOTHING(2);
+        NOTHING(2),
+        ADD_TO_SAVED(4);
 
         public final int code;
 

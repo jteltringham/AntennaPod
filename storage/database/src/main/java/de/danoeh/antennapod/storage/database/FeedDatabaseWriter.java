@@ -59,6 +59,7 @@ public abstract class FeedDatabaseWriter {
         Feed resultFeed;
         List<FeedItem> unlistedItems = new ArrayList<>();
         List<FeedItem> itemsToAddToQueue = new ArrayList<>();
+        List<FeedItem> itemsToSave = new ArrayList<>();
 
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
@@ -176,6 +177,9 @@ public abstract class FeedDatabaseWriter {
                             case ADD_TO_QUEUE:
                                 itemsToAddToQueue.add(item);
                                 break;
+                            case ADD_TO_SAVED:
+                                itemsToSave.add(item);
+                                break;
                             default:
                                 break;
                         }
@@ -188,7 +192,8 @@ public abstract class FeedDatabaseWriter {
                 Iterator<FeedItem> it = savedFeed.getItems().iterator();
                 while (it.hasNext()) {
                     FeedItem feedItem = it.next();
-                    if (newFeedDuplicateGuesser.findById(feedItem) == null) {
+                    if (newFeedDuplicateGuesser.findById(feedItem) == null
+                            && !feedItem.isTagged(FeedItem.TAG_SAVED)) {
                         unlistedItems.add(feedItem);
                         it.remove();
                     }
@@ -220,6 +225,7 @@ public abstract class FeedDatabaseWriter {
 
         // We need to add to queue after items are saved to database
         DBWriter.addQueueItem(context, itemsToAddToQueue.toArray(new FeedItem[0]));
+        DBWriter.addSavedItems(itemsToSave, PodDBAdapter.SAVED_ORIGIN_NEW_EPISODES_ACTION);
 
         adapter.close();
 

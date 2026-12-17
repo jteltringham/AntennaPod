@@ -138,6 +138,14 @@ public class PodDBAdapter {
     public static final String TABLE_NAME_QUEUE = "Queue";
     public static final String TABLE_NAME_SIMPLECHAPTERS = "SimpleChapters";
     public static final String TABLE_NAME_FAVORITES = "Favorites";
+    public static final String TABLE_NAME_SAVED = "Saved";
+    public static final String TABLE_NAME_SAVED_IMPORT_SNAPSHOT = "SavedImportSnapshot";
+    public static final String KEY_SAVED_AT = "saved_at";
+    public static final String KEY_SAVED_ORIGIN = "origin";
+    public static final String KEY_SNAPSHOT_AT = "snapshot_at";
+    public static final int SAVED_ORIGIN_USER = 0;
+    public static final int SAVED_ORIGIN_IMPORTED_DOWNLOAD = 1;
+    public static final int SAVED_ORIGIN_NEW_EPISODES_ACTION = 2;
 
     // SQL Statements for creating new tables
     private static final String TABLE_PRIMARY_KEY = KEY_ID
@@ -251,6 +259,16 @@ public class PodDBAdapter {
             + TABLE_NAME_FAVORITES + "(" + KEY_ID + " INTEGER PRIMARY KEY,"
             + KEY_FEEDITEM + " INTEGER," + KEY_FEED + " INTEGER)";
 
+    static final String CREATE_TABLE_SAVED = "CREATE TABLE IF NOT EXISTS "
+            + TABLE_NAME_SAVED + "(" + KEY_ID + " INTEGER PRIMARY KEY,"
+            + KEY_FEEDITEM + " INTEGER UNIQUE," + KEY_FEED + " INTEGER,"
+            + KEY_SAVED_AT + " INTEGER," + KEY_SAVED_ORIGIN + " INTEGER)";
+
+    static final String CREATE_TABLE_SAVED_IMPORT_SNAPSHOT = "CREATE TABLE IF NOT EXISTS "
+            + TABLE_NAME_SAVED_IMPORT_SNAPSHOT + "(" + KEY_FEEDITEM + " INTEGER PRIMARY KEY,"
+            + KEY_FEED + " INTEGER," + KEY_FILE_URL + " TEXT," + KEY_DOWNLOAD_DATE + " INTEGER,"
+            + KEY_SIZE + " INTEGER," + KEY_SNAPSHOT_AT + " INTEGER)";
+
     /**
      * All the tables in the database
      */
@@ -261,7 +279,9 @@ public class PodDBAdapter {
             TABLE_NAME_DOWNLOAD_LOG,
             TABLE_NAME_QUEUE,
             TABLE_NAME_SIMPLECHAPTERS,
-            TABLE_NAME_FAVORITES
+            TABLE_NAME_FAVORITES,
+            TABLE_NAME_SAVED,
+            TABLE_NAME_SAVED_IMPORT_SNAPSHOT
     };
 
     public static final String SELECT_KEY_ITEM_ID = "item_id";
@@ -269,6 +289,7 @@ public class PodDBAdapter {
     public static final String SELECT_KEY_FEED_ID = "feed_id";
     public static final String SELECT_KEY_IS_FAVORITE = "is_favorite";
     public static final String SELECT_KEY_IS_IN_QUEUE = "is_in_queue";
+    public static final String SELECT_KEY_IS_SAVED = "is_saved";
 
     private static final String KEYS_FEED_ITEM_WITHOUT_DESCRIPTION =
             TABLE_NAME_FEED_ITEMS + "." + KEY_ID + " AS " + SELECT_KEY_ITEM_ID + ", "
@@ -290,7 +311,9 @@ public class PodDBAdapter {
             + TABLE_NAME_FEED_ITEMS + "." + KEY_ID + " IN (SELECT " + TABLE_NAME_FAVORITES + "." + KEY_FEEDITEM
             + " FROM " + TABLE_NAME_FAVORITES + ") AS " + SELECT_KEY_IS_FAVORITE + ", "
             + TABLE_NAME_FEED_ITEMS + "." + KEY_ID + " IN (SELECT " + TABLE_NAME_QUEUE + "." + KEY_FEEDITEM
-            + " FROM " + TABLE_NAME_QUEUE + ") AS " + SELECT_KEY_IS_IN_QUEUE;
+            + " FROM " + TABLE_NAME_QUEUE + ") AS " + SELECT_KEY_IS_IN_QUEUE + ", "
+            + TABLE_NAME_FEED_ITEMS + "." + KEY_ID + " IN (SELECT " + TABLE_NAME_SAVED + "." + KEY_FEEDITEM
+            + " FROM " + TABLE_NAME_SAVED + ") AS " + SELECT_KEY_IS_SAVED;
 
     private static final String KEYS_FEED_MEDIA =
             TABLE_NAME_FEED_MEDIA + "." + KEY_ID + " AS " + SELECT_KEY_MEDIA_ID + ", "
@@ -888,6 +911,42 @@ public class PodDBAdapter {
                 + " WHERE " + KEY_FEEDITEM + " IN (" + getItemIds(items) + ")");
     }
 
+    public void addSavedItems(List<FeedItem> items, long savedAt, int origin) {
+        if (items.isEmpty()) {
+            return;
+        }
+        db.execSQL("INSERT OR IGNORE INTO " + TABLE_NAME_SAVED
+                + " (" + KEY_FEEDITEM + ", " + KEY_FEED + ", " + KEY_SAVED_AT + ", " + KEY_SAVED_ORIGIN + ")"
+                + " SELECT " + KEY_ID + ", " + KEY_FEED + ", " + savedAt + ", " + origin
+                + " FROM " + TABLE_NAME_FEED_ITEMS
+                + " WHERE " + KEY_ID + " IN (" + getItemIds(items) + ")");
+    }
+
+    public void removeSavedItems(List<FeedItem> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        db.execSQL("DELETE FROM " + TABLE_NAME_SAVED
+                + " WHERE " + KEY_FEEDITEM + " IN (" + getItemIds(items) + ")");
+    }
+
+    public Map<Long, Long> getSavedAtByItemId() {
+        Map<Long, Long> result = new HashMap<>();
+        try (Cursor cursor = db.rawQuery("SELECT " + KEY_FEEDITEM + ", " + KEY_SAVED_AT
+                + " FROM " + TABLE_NAME_SAVED, null)) {
+            while (cursor.moveToNext()) {
+                result.put(cursor.getLong(0), cursor.getLong(1));
+            }
+        }
+        return result;
+    }
+
+    public int getSavedImportSnapshotCount() {
+        try (Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NAME_SAVED_IMPORT_SNAPSHOT, null)) {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        }
+    }
+
     public void setQueue(List<FeedItem> queue) {
         ContentValues values = new ContentValues();
         try {
@@ -939,6 +998,7 @@ public class PodDBAdapter {
             db.delete(TABLE_NAME_FEED_MEDIA, KEY_ID + " IN (" + mediaIds + ")", null);
             db.delete(TABLE_NAME_FEED_ITEMS, KEY_ID + " IN (" + itemIds + ")", null);
             db.delete(TABLE_NAME_FAVORITES, KEY_FEEDITEM + " IN (" + itemIds + ")", null);
+            db.delete(TABLE_NAME_SAVED, KEY_FEEDITEM + " IN (" + itemIds + ")", null);
             db.setTransactionSuccessful();
         } catch (SQLException e) {
             Log.e(TAG, Log.getStackTraceString(e));
@@ -1599,6 +1659,8 @@ public class PodDBAdapter {
             db.execSQL(CREATE_TABLE_QUEUE);
             db.execSQL(CREATE_TABLE_SIMPLECHAPTERS);
             db.execSQL(CREATE_TABLE_FAVORITES);
+            db.execSQL(CREATE_TABLE_SAVED);
+            db.execSQL(CREATE_TABLE_SAVED_IMPORT_SNAPSHOT);
 
             db.execSQL(CREATE_INDEX_FEEDITEMS_FEED);
             db.execSQL(CREATE_INDEX_FEEDITEMS_PUBDATE);
@@ -1612,6 +1674,14 @@ public class PodDBAdapter {
         public void onUpgrade(final SQLiteDatabase db, final int oldVersion, final int newVersion) {
             Log.w("DBAdapter", "Upgrading from version " + oldVersion + " to " + newVersion + ".");
             DBUpgrader.upgrade(db, oldVersion, newVersion);
+        }
+
+        @Override
+        public void onOpen(final SQLiteDatabase db) {
+            super.onOpen(db);
+            if (!db.isReadOnly()) {
+                SavedImportConverter.convertIfNeeded(db);
+            }
         }
     }
 }

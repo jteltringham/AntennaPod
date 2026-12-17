@@ -22,6 +22,8 @@ public class FeedItemFilter implements Serializable {
     public final boolean showNoMedia;
     public final boolean showIsFavorite;
     public final boolean showNotFavorite;
+    public final boolean showIsSaved;
+    public final boolean showNotSaved;
     public final boolean showInHistory;
     public final boolean includeSubscribed;
     public final boolean includeArchived;
@@ -34,6 +36,8 @@ public class FeedItemFilter implements Serializable {
     public static final String NOT_PAUSED = "not_paused";
     public static final String IS_FAVORITE = "is_favorite";
     public static final String NOT_FAVORITE = "not_favorite";
+    public static final String IS_SAVED = "is_saved";
+    public static final String NOT_SAVED = "not_saved";
     public static final String HAS_MEDIA = "has_media";
     public static final String NO_MEDIA = "no_media";
     public static final String QUEUED = "queued";
@@ -76,6 +80,8 @@ public class FeedItemFilter implements Serializable {
         showNoMedia = hasProperty(NO_MEDIA);
         showIsFavorite = hasProperty(IS_FAVORITE);
         showNotFavorite = hasProperty(NOT_FAVORITE);
+        showIsSaved = hasProperty(IS_SAVED);
+        showNotSaved = hasProperty(NOT_SAVED);
         showNew = hasProperty(NEW);
         showInHistory = hasProperty(IS_IN_HISTORY);
         includeSubscribed = hasProperty(INCLUDE_SUBSCRIBED);
@@ -125,6 +131,10 @@ public class FeedItemFilter implements Serializable {
         } else if (showIsFavorite && !item.isTagged(FeedItem.TAG_FAVORITE)) {
             return false;
         } else if (showNotFavorite && item.isTagged(FeedItem.TAG_FAVORITE)) {
+            return false;
+        } else if (showIsSaved && !item.isTagged(FeedItem.TAG_SAVED)) {
+            return false;
+        } else if (showNotSaved && item.isTagged(FeedItem.TAG_SAVED)) {
             return false;
         } else if (showInHistory && item.getMedia() != null
                 && item.getMedia().getLastPlayedTimeHistory().getTime() == 0) {

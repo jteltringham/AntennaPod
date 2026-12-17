@@ -32,6 +32,7 @@ public class FeedItemFilterQuery {
         String keyFeedItem = PodDBAdapter.KEY_FEEDITEM;
         String tableQueue = PodDBAdapter.TABLE_NAME_QUEUE;
         String tableFavorites = PodDBAdapter.TABLE_NAME_FAVORITES;
+        String tableSaved = PodDBAdapter.TABLE_NAME_SAVED;
 
         List<String> statements = new ArrayList<>();
         if (filter.showPlayed) {
@@ -68,6 +69,11 @@ public class FeedItemFilterQuery {
             statements.add(keyItemId + " IN (SELECT " + keyFeedItem + " FROM " + tableFavorites + ") ");
         } else if (filter.showNotFavorite) {
             statements.add(keyItemId + " NOT IN (SELECT " + keyFeedItem + " FROM " + tableFavorites + ") ");
+        }
+        if (filter.showIsSaved) {
+            statements.add(keyItemId + " IN (SELECT " + keyFeedItem + " FROM " + tableSaved + ") ");
+        } else if (filter.showNotSaved) {
+            statements.add(keyItemId + " NOT IN (SELECT " + keyFeedItem + " FROM " + tableSaved + ") ");
         }
         if (filter.showInHistory) {
             statements.add(keyCompletionDate + " > 0 ");

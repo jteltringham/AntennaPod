@@ -492,6 +492,7 @@ public class Feed implements Serializable {
         }
         for (FeedItem item : items) {
             if (item.isTagged(FeedItem.TAG_FAVORITE)
+                    || item.isTagged(FeedItem.TAG_SAVED)
                     || item.isTagged(FeedItem.TAG_QUEUE)
                     || item.isDownloaded()) {
                 return true;
@@ -506,6 +507,7 @@ public class Feed implements Serializable {
         }
         for (FeedItem item : items) {
             if (item.isTagged(FeedItem.TAG_FAVORITE)
+                    || item.isTagged(FeedItem.TAG_SAVED)
                     || item.isTagged(FeedItem.TAG_QUEUE)
                     || item.isDownloaded()
                     || item.isPlayed()) {
