@@ -111,7 +111,7 @@ public class FeedItemPermutors {
         adapter.close();
         Comparator<FeedItem> comparator = (f1, f2) -> Long.compare(
                 savedAtOrZero(savedAt, f1), savedAtOrZero(savedAt, f2));
-        Collections.sort(queue, newestFirst ? comparator.reversed() : comparator);
+        Collections.sort(queue, newestFirst ? Collections.reverseOrder(comparator) : comparator);
     }
 
     private static long savedAtOrZero(Map<Long, Long> savedAt, FeedItem item) {
