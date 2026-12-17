@@ -930,6 +930,33 @@ public class PodDBAdapter {
                 + " WHERE " + KEY_FEEDITEM + " IN (" + getItemIds(items) + ")");
     }
 
+    public List<long[]> getSavedRows(List<FeedItem> items) {
+        List<long[]> rows = new ArrayList<>();
+        if (items.isEmpty()) {
+            return rows;
+        }
+        try (Cursor cursor = db.rawQuery("SELECT " + KEY_FEEDITEM + ", " + KEY_FEED + ", " + KEY_SAVED_AT + ", "
+                + KEY_SAVED_ORIGIN + " FROM " + TABLE_NAME_SAVED
+                + " WHERE " + KEY_FEEDITEM + " IN (" + getItemIds(items) + ")", null)) {
+            while (cursor.moveToNext()) {
+                rows.add(new long[]{cursor.getLong(0), cursor.getLong(1), cursor.getLong(2), cursor.getLong(3)});
+            }
+        }
+        return rows;
+    }
+
+    public void restoreSavedRows(List<long[]> rows) {
+        ContentValues values = new ContentValues();
+        for (long[] row : rows) {
+            values.clear();
+            values.put(KEY_FEEDITEM, row[0]);
+            values.put(KEY_FEED, row[1]);
+            values.put(KEY_SAVED_AT, row[2]);
+            values.put(KEY_SAVED_ORIGIN, row[3]);
+            db.insertWithOnConflict(TABLE_NAME_SAVED, null, values, SQLiteDatabase.CONFLICT_IGNORE);
+        }
+    }
+
     public Map<Long, Long> getSavedAtByItemId() {
         Map<Long, Long> result = new HashMap<>();
         try (Cursor cursor = db.rawQuery("SELECT " + KEY_FEEDITEM + ", " + KEY_SAVED_AT
@@ -1158,6 +1185,11 @@ public class PodDBAdapter {
                 + TABLE_NAME_QUEUE + "." + KEY_ID
                 + " LIMIT " + limit;
         return db.rawQuery(query, null);
+    }
+
+    public void removeNewFlagsPublishedBefore(long time) {
+        db.execSQL("UPDATE " + TABLE_NAME_FEED_ITEMS + " SET " + KEY_READ + "=" + FeedItem.UNPLAYED
+                + " WHERE " + KEY_READ + "=" + FeedItem.NEW + " AND " + KEY_PUBDATE + " < " + time);
     }
 
     public void setFeedItems(int oldState, int newState) {

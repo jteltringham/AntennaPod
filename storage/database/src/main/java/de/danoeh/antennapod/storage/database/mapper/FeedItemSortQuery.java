@@ -27,6 +27,16 @@ public class FeedItemSortQuery {
                         + PodDBAdapter.KEY_LAST_PLAYED_TIME_HISTORY + " " + "DESC";
             case DATE_OLD_NEW:
                 return PodDBAdapter.TABLE_NAME_FEED_ITEMS + "." + PodDBAdapter.KEY_PUBDATE + " " + "ASC";
+            case SAVED_OLD_NEW:
+                return savedAt() + " ASC";
+            case SAVED_NEW_OLD:
+                return savedAt() + " DESC";
+            case FEED_TITLE_A_Z:
+                return feedTitle() + " ASC, " + PodDBAdapter.TABLE_NAME_FEED_ITEMS + "."
+                        + PodDBAdapter.KEY_PUBDATE + " DESC";
+            case FEED_TITLE_Z_A:
+                return feedTitle() + " DESC, " + PodDBAdapter.TABLE_NAME_FEED_ITEMS + "."
+                        + PodDBAdapter.KEY_PUBDATE + " DESC";
             case EPISODE_FILENAME_A_Z:
                 return PodDBAdapter.KEY_LINK + " " + "ASC";
             case EPISODE_FILENAME_Z_A:
@@ -35,5 +45,18 @@ public class FeedItemSortQuery {
             default:
                 return PodDBAdapter.TABLE_NAME_FEED_ITEMS + "." + PodDBAdapter.KEY_PUBDATE + " " + "DESC";
         }
+    }
+
+    private static String savedAt() {
+        return "(SELECT " + PodDBAdapter.KEY_SAVED_AT + " FROM " + PodDBAdapter.TABLE_NAME_SAVED
+                + " WHERE " + PodDBAdapter.TABLE_NAME_SAVED + "." + PodDBAdapter.KEY_FEEDITEM
+                + " = " + PodDBAdapter.TABLE_NAME_FEED_ITEMS + "." + PodDBAdapter.KEY_ID + ")";
+    }
+
+    private static String feedTitle() {
+        return "(SELECT COALESCE(" + PodDBAdapter.KEY_CUSTOM_TITLE + ", " + PodDBAdapter.KEY_TITLE + ")"
+                + " FROM " + PodDBAdapter.TABLE_NAME_FEEDS
+                + " WHERE " + PodDBAdapter.TABLE_NAME_FEEDS + "." + PodDBAdapter.KEY_ID
+                + " = " + PodDBAdapter.TABLE_NAME_FEED_ITEMS + "." + PodDBAdapter.KEY_FEED + ") COLLATE NOCASE";
     }
 }

@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicReference;
 
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
@@ -582,6 +583,31 @@ public class DBWriter {
         });
     }
 
+    public static Runnable removeSavedItemsWithUndo(final List<FeedItem> items) {
+        final AtomicReference<List<long[]>> removedRows = new AtomicReference<>(new ArrayList<>());
+        for (FeedItem item : items) {
+            item.removeTag(FeedItem.TAG_SAVED);
+        }
+        runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+            removedRows.set(adapter.getSavedRows(items));
+            adapter.removeSavedItems(items);
+            adapter.close();
+            EventBus.getDefault().post(new FeedItemEvent(items, false));
+        });
+        return () -> {
+            for (FeedItem item : items) {
+                item.addTag(FeedItem.TAG_SAVED);
+            }
+            runOnDbThread(() -> {
+                final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+                adapter.restoreSavedRows(removedRows.get());
+                adapter.close();
+                EventBus.getDefault().post(new FeedItemEvent(items, false));
+            });
+        };
+    }
+
     public static Future<?> removeSavedItems(final List<FeedItem> items) {
         for (FeedItem item : items) {
             item.removeTag(FeedItem.TAG_SAVED);
@@ -725,6 +751,16 @@ public class DBWriter {
             final PodDBAdapter adapter = PodDBAdapter.getInstance();
             adapter.open();
             adapter.setFeedItems(FeedItem.NEW, FeedItem.UNPLAYED);
+            adapter.close();
+            EventBus.getDefault().post(new FeedItemEvent(Collections.emptyList(), true));
+        });
+    }
+
+    public static Future<?> removeNewFlagsPublishedBefore(long time) {
+        return runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            adapter.removeNewFlagsPublishedBefore(time);
             adapter.close();
             EventBus.getDefault().post(new FeedItemEvent(Collections.emptyList(), true));
         });

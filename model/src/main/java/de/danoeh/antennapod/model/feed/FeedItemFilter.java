@@ -24,6 +24,7 @@ public class FeedItemFilter implements Serializable {
     public final boolean showNotFavorite;
     public final boolean showIsSaved;
     public final boolean showNotSaved;
+    private long publishedAfter = 0;
     public final boolean showInHistory;
     public final boolean includeSubscribed;
     public final boolean includeArchived;
@@ -97,6 +98,16 @@ public class FeedItemFilter implements Serializable {
         return properties.clone();
     }
 
+    public FeedItemFilter withPublishedAfter(long time) {
+        FeedItemFilter filter = new FeedItemFilter(properties);
+        filter.publishedAfter = time;
+        return filter;
+    }
+
+    public long getPublishedAfter() {
+        return publishedAfter;
+    }
+
     public FeedItemFilter without(String property) {
         List<String> newValues = new ArrayList<>(Arrays.asList(properties));
         newValues.remove(property);
@@ -135,6 +146,9 @@ public class FeedItemFilter implements Serializable {
         } else if (showIsSaved && !item.isTagged(FeedItem.TAG_SAVED)) {
             return false;
         } else if (showNotSaved && item.isTagged(FeedItem.TAG_SAVED)) {
+            return false;
+        } else if (publishedAfter > 0 && item.getPubDate() != null
+                && item.getPubDate().getTime() < publishedAfter) {
             return false;
         } else if (showInHistory && item.getMedia() != null
                 && item.getMedia().getLastPlayedTimeHistory().getTime() == 0) {

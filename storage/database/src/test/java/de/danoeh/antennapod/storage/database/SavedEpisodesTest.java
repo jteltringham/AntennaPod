@@ -226,6 +226,53 @@ public class SavedEpisodesTest {
         assertTrue(savedIds().isEmpty());
     }
 
+    @Test
+    public void testUndoRemovalRestoresSaveTime() throws Exception {
+        Feed feed = storeFeed("feed", 1);
+        FeedItem item = feed.getItems().get(0);
+        DBWriter.addSavedItems(Collections.singletonList(item)).get();
+        long savedAt = savedAt().get(item.getId());
+
+        Runnable undo = DBWriter.removeSavedItemsWithUndo(Collections.singletonList(item));
+        DBWriter.tearDownTests();
+        assertTrue(savedIds().isEmpty());
+        undo.run();
+        DBWriter.tearDownTests();
+        assertEquals(savedAt, (long) savedAt().get(item.getId()));
+        assertTrue(item.isTagged(FeedItem.TAG_SAVED));
+    }
+
+    @Test
+    public void testSortBySaveDate() throws Exception {
+        Feed feed = storeFeed("feed", 3);
+        List<FeedItem> items = feed.getItems();
+        for (FeedItem item : new FeedItem[]{items.get(1), items.get(2), items.get(0)}) {
+            DBWriter.addSavedItems(Collections.singletonList(item)).get();
+            Thread.sleep(5);
+        }
+        List<FeedItem> newestFirst = DBReader.getEpisodes(0, Integer.MAX_VALUE,
+                new FeedItemFilter(FeedItemFilter.IS_SAVED), SortOrder.SAVED_NEW_OLD);
+        assertEquals(items.get(0).getId(), newestFirst.get(0).getId());
+        assertEquals(items.get(2).getId(), newestFirst.get(1).getId());
+        assertEquals(items.get(1).getId(), newestFirst.get(2).getId());
+        List<FeedItem> oldestFirst = DBReader.getEpisodes(0, Integer.MAX_VALUE,
+                new FeedItemFilter(FeedItemFilter.IS_SAVED), SortOrder.SAVED_OLD_NEW);
+        assertEquals(items.get(1).getId(), oldestFirst.get(0).getId());
+    }
+
+    @Test
+    public void testAgeLimitAndMarkingOlderAsReviewed() throws Exception {
+        Feed feed = storeFeed("feed", 3);
+        DBWriter.markItemsPlayed(FeedItem.NEW, false, feed.getItems()).get();
+        FeedItemFilter recentNew = new FeedItemFilter(FeedItemFilter.NEW).withPublishedAfter(DAY);
+        assertEquals(2, DBReader.getTotalEpisodeCount(recentNew));
+        assertEquals(3, DBReader.getTotalEpisodeCount(new FeedItemFilter(FeedItemFilter.NEW)));
+
+        DBWriter.removeNewFlagsPublishedBefore(DAY).get();
+        assertEquals(2, DBReader.getTotalEpisodeCount(new FeedItemFilter(FeedItemFilter.NEW)));
+        assertEquals(3, DBReader.getTotalEpisodeCount(FeedItemFilter.unfiltered()));
+    }
+
     private void simulateUpstreamDatabase() {
         DBWriter.tearDownTests();
         PodDBAdapter.tearDownTests();

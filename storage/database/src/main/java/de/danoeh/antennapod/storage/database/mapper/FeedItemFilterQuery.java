@@ -75,6 +75,10 @@ public class FeedItemFilterQuery {
         } else if (filter.showNotSaved) {
             statements.add(keyItemId + " NOT IN (SELECT " + keyFeedItem + " FROM " + tableSaved + ") ");
         }
+        if (filter.getPublishedAfter() > 0) {
+            statements.add(PodDBAdapter.TABLE_NAME_FEED_ITEMS + "." + PodDBAdapter.KEY_PUBDATE
+                    + " >= " + filter.getPublishedAfter() + " ");
+        }
         if (filter.showInHistory) {
             statements.add(keyCompletionDate + " > 0 ");
         }
