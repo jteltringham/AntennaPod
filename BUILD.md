@@ -51,18 +51,31 @@ Then update `UPSTREAM_TAG` and `UPSTREAM_COMMIT` in `.github/workflows/personal-
 
 ## Continuous integration
 
-`.github/workflows/personal-build.yml` runs on pushes to `personal/**` and `baseline/**`, on tags `personal-v*`, and on demand ("Run workflow" in the Actions tab). It:
+`.github/workflows/personal-build.yml` runs on pushes to `personal/**` and `baseline/**`, on tags `personal-v*`, and on demand ("Run workflow" in the Actions tab).
 
-1. Builds the `free` release APK signed with the personal key, or a `free` debug test APK when no key is configured.
-2. Uploads the APK, its SHA-256 checksum and `build-info.txt` as a workflow artifact.
-3. Runs the unit tests (`testFreeDebugUnitTest testDebugUnitTest`).
-4. Runs `checkstyle lint`.
-5. On failure, turns compile errors, test failures, lint and checkstyle errors into annotations (`personal-annotate.py`).
-6. Publishes a GitHub release for a `personal-v*` tag, or a pre-release when started manually with "Publish" ticked. Publishing needs the signing key.
+On every run it:
+
+1. Builds the `free` APK. Only `personal/**` branches and `personal-v*` tags use the personal signing key, and only when the key secrets exist. Everything else, `baseline/**` included, builds a debug test APK.
+2. Checks the APK's application ID against the expected one: `io.github.jteltringham.antennapod` on personal refs, `de.danoeh.antennapod` on baseline refs, plus `.debug` for test APKs. It then audits the manifest's provider authorities and permissions (`personal-manifest-audit.py`).
+3. Uploads the APK, checksum, build info and manifest audit as the artifact `...-UNVERIFIED`. Use it only to look at a build that failed later checks.
+4. Runs the unit tests (`testFreeDebugUnitTest testDebugUnitTest`), then `checkstyle lint`.
+
+On personal refs it also:
+
+1. Installs the APK next to official AntennaPod 3.13.0 on an Android 14 emulator and launches both.
+2. Copies a database made by the official app into the fork, as the database import does, and checks that its downloaded episodes became Saved (`personal-emulator-check.sh`).
+3. After all checks pass, uploads the artifact `...-verified`, with `checks.txt` listing what passed.
+4. Publishes the verified APK as a GitHub release for a `personal-v*` tag, or as a pre-release when started manually with "Publish" ticked. Publishing needs the signing key, so baseline builds and test APKs are never published.
+
+On failure, compile errors, test failures, lint, checkstyle and step errors appear as annotations on the run (`personal-annotate.py`).
 
 Upstream's own workflows run only on `develop`, `master`, pull requests and issue events, so they stay idle on personal branches.
 
 GitHub keeps Actions switched off on a new fork. Enable them once: open the Actions tab and confirm "I understand my workflows, go ahead and enable them".
+
+## Variants
+
+Personal builds use `free`. It has no Chromecast and no Wear OS companion; everything else, Android Auto included, works as in `play`. ARCHITECTURE.md lists the differences.
 
 ## Signing key (one-time setup)
 

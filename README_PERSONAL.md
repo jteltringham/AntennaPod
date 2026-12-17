@@ -11,11 +11,15 @@ It installs alongside the official app (application ID `io.github.jteltringham.a
 
 ## Status
 
-Milestone 0 (baseline): separate application identity and CI build. No feature changes yet.
+- Milestone 0 (baseline): separate application identity and CI build. Done.
+- Milestone 1 (Saved and foreground downloads): database, import conversion, download behaviour and diagnostics. No new screens yet; the Saved list arrives with Milestone 2.
 
 ## Documents
 
 - [BUILD.md](BUILD.md): upstream baseline, application identity, CI, signing and installation.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the fork changes upstream, and what was checked.
+- [MIGRATION.md](MIGRATION.md): moving a library from official AntennaPod.
+- [CHANGELOG_PERSONAL.md](CHANGELOG_PERSONAL.md): changes per release.
 
 ## License
 
