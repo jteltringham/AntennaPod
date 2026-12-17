@@ -9,7 +9,8 @@ Based on AntennaPod 3.13.0.
 - Home has two tabs, What's New and Saved, and remembers the last one.
 - What's New lists new episodes, newest first, from a chosen period (7, 14, 30 or 90 days, or any time; 30 by default). "Mark older as reviewed" clears the new mark from older episodes; nothing is deleted.
 - Saved lists saved episodes, most recently saved first. Sort by date saved, publication date, podcast or duration; filter to unplayed, in progress or offline.
-- Save and Remove from Saved in the episode menu, multi-select and swipe actions (default in What's New: swipe right to save, left to dismiss). Removing from Saved offers Undo and keeps the original save date; audio is never deleted by it.
+- Save and Remove from Saved in the episode menu, multi-select and swipe actions (default in What's New: swipe right to save, left to dismiss). Removing from Saved offers Undo and keeps the original save date.
+- Removing a downloaded episode from Saved deletes its download once the Undo message has gone. The playing episode and local-folder files are kept.
 - Saving or downloading from What's New also takes the episode out of What's New.
 - Episode rows show a Saved mark and an offline mark.
 - The Play button streams when the episode is not downloaded; the separate Stream button is gone.

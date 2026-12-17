@@ -309,6 +309,10 @@
         <item quantity="one">%d episode removed from Saved.</item>
         <item quantity="other">%d episodes removed from Saved.</item>
     </plurals>
+    <plurals name="removed_from_saved_and_deleted_message">
+        <item quantity="one">%d episode removed from Saved. Its download will be deleted.</item>
+        <item quantity="other">%d episodes removed from Saved. Their downloads will be deleted.</item>
+    </plurals>
     <string name="whats_new_age_label">Show episodes from</string>
     <plurals name="whats_new_age_days">
         <item quantity="one">The last %d day</item>

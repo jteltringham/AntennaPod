@@ -89,6 +89,7 @@ Other changes:
 - `DBWriter.removeNewFlagsPublishedBefore` backs "Mark older as reviewed". It only changes the new mark.
 - `SaveActions` is the single place that saves (and clears the new mark) or removes with Undo. The episode menu, multi-select, `SaveSwipeAction` and the episode screen use it.
 - `DBWriter.removeSavedItemsWithUndo` keeps the removed rows, so Undo restores the original save date and origin.
+- Removing an episode from Saved also deletes its download (or cancels a running one), six seconds later so that Undo can stop it. The playing episode and local-folder files are kept. This follows the user's decision of 17 December 2026; the brief's first version said to keep the audio.
 - `DownloadServiceInterfaceImpl.downloadNow` also clears the new mark, so a user-started download leaves What's New at once.
 - `StreamActionButton` shows Play, and streaming is the default for episodes that are not downloaded (`prefStreamOverDownload` defaults to true), so the list button is Play whether or not the audio is on the phone.
 - Bottom navigation shows the first three visible destinations plus More (upstream shows four). The default order is Home, Queue, Subscriptions, Downloads, Inbox, Episodes, and so on; it stays customisable.
