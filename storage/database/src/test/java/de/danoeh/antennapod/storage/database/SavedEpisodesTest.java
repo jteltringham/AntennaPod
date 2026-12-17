@@ -96,7 +96,8 @@ public class SavedEpisodesTest {
         DBWriter.tearDownTests();
 
         assertEquals(Collections.singleton(item.getId()), savedIds());
-        assertEquals("Changed title 0", DBReader.getFeedItem(item.getId()).getTitle());
+        String expectedTitle = "Changed title " + item.getItemIdentifier().substring("item-".length());
+        assertEquals(expectedTitle, DBReader.getFeedItem(item.getId()).getTitle());
     }
 
     @Test
