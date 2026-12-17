@@ -1,0 +1,130 @@
+name: Personal build
+
+on:
+  push:
+    branches: [ 'personal/**', 'baseline/**' ]
+    tags: [ 'personal-v*' ]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the signed APK as a pre-release'
+        type: boolean
+        default: false
+
+concurrency:
+  group: personal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM_TAG: '3.13.0'
+  UPSTREAM_COMMIT: '01a0ae43ea8d0e472660d6525df34902820c7520'
+
+jobs:
+  build:
+    name: Build, test and package (free)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' && secrets.SIGNING_PASSWORD != '' }}
+      ORG_GRADLE_PROJECT_personalVersionCode: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Cache Gradle
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Configure parallel build
+        run: echo "org.gradle.parallel=true" >> local.properties
+
+      - name: Restore signing key
+        if: env.HAS_SIGNING_KEY == 'true'
+        shell: bash
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > app/personal.keystore
+
+      - name: Build signed release APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_releaseStoreFile: personal.keystore
+          ORG_GRADLE_PROJECT_releaseStorePassword: ${{ secrets.SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_releaseKeyAlias: personal
+          ORG_GRADLE_PROJECT_releaseKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          ./gradlew --console=plain :app:assembleFreeRelease 2>&1 | tee -a gradle.log
+          echo "APK_PATH=app/build/outputs/apk/free/release/app-free-release.apk" >> "$GITHUB_ENV"
+          echo "APK_KIND=release, signed with the personal key" >> "$GITHUB_ENV"
+
+      - name: Build test APK (no signing key configured)
+        if: env.HAS_SIGNING_KEY != 'true'
+        shell: bash
+        run: |
+          ./gradlew --console=plain :app:assembleFreeDebug 2>&1 | tee -a gradle.log
+          echo "APK_PATH=app/build/outputs/apk/free/debug/app-free-debug.apk" >> "$GITHUB_ENV"
+          echo "APK_KIND=debug test build, signed with a throwaway key (cannot be updated in place)" >> "$GITHUB_ENV"
+
+      - name: Package APK
+        shell: bash
+        run: |
+          VERSION_NAME=$(sed -n 's/^ *versionName "\(.*\)"/\1/p' app/build.gradle | head -1)
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          mkdir -p dist
+          NAME="AntennaPod-Personal-${VERSION_NAME}-build${GITHUB_RUN_NUMBER}"
+          if [[ "$HAS_SIGNING_KEY" != 'true' ]]; then NAME="${NAME}-test"; fi
+          cp "$APK_PATH" "dist/${NAME}.apk"
+          (cd dist && sha256sum "${NAME}.apk" > "${NAME}.apk.sha256")
+          {
+            echo "AntennaPod Personal (free variant)"
+            echo "APK: ${NAME}.apk"
+            echo "Kind: ${APK_KIND}"
+            echo "Version name: ${VERSION_NAME}"
+            echo "Version code: ${GITHUB_RUN_NUMBER}"
+            echo "Upstream base: AntennaPod ${UPSTREAM_TAG} (${UPSTREAM_COMMIT})"
+            echo "Fork commit: ${GITHUB_SHA} (${GITHUB_REF_NAME})"
+            echo "Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_SHA}"
+            echo "License: GPL-3.0, see LICENSE in the source"
+            echo "Built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > dist/build-info.txt
+          cat dist/build-info.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: antennapod-personal-build${{ github.run_number }}
+          path: dist/
+
+      - name: Unit tests
+        shell: bash
+        run: ./gradlew --console=plain testFreeDebugUnitTest testDebugUnitTest 2>&1 | tee -a gradle.log
+
+      - name: Checkstyle and lint
+        shell: bash
+        run: ./gradlew --console=plain checkstyle lint 2>&1 | tee -a gradle.log
+
+      - name: Report errors as annotations
+        if: failure()
+        shell: bash
+        run: python3 .github/workflows/personal-annotate.py
+
+      - name: Publish release
+        if: success() && env.HAS_SIGNING_KEY == 'true' && (startsWith(github.ref, 'refs/tags/personal-v') || inputs.publish)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            gh release create "$GITHUB_REF_NAME" dist/* --title "AntennaPod Personal ${GITHUB_REF_NAME#personal-v}" --notes-file dist/build-info.txt
+          else
+            gh release create "personal-build-${GITHUB_RUN_NUMBER}" dist/* --target "$GITHUB_SHA" --prerelease --title "AntennaPod Personal ${VERSION_NAME} (build ${GITHUB_RUN_NUMBER})" --notes-file dist/build-info.txt
+          fi
