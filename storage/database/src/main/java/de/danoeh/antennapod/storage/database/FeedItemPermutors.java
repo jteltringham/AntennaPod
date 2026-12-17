@@ -110,8 +110,13 @@ public class FeedItemPermutors {
         Map<Long, Long> savedAt = adapter.getSavedAtByItemId();
         adapter.close();
         Comparator<FeedItem> comparator = (f1, f2) -> Long.compare(
-                savedAt.getOrDefault(f1.getId(), 0L), savedAt.getOrDefault(f2.getId(), 0L));
+                savedAtOrZero(savedAt, f1), savedAtOrZero(savedAt, f2));
         Collections.sort(queue, newestFirst ? comparator.reversed() : comparator);
+    }
+
+    private static long savedAtOrZero(Map<Long, Long> savedAt, FeedItem item) {
+        Long value = savedAt.get(item.getId());
+        return value != null ? value : 0L;
     }
 
     // Null-safe accessors
