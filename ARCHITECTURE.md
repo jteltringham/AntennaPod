@@ -74,6 +74,26 @@ Every failed download or feed refresh appends a diagnostics block to its downloa
 
 It contains no URLs, headers or credentials. The download log already shows these entries, so no new screen is needed to read them.
 
+## Home: What's New and Saved
+
+The Home destination (`HomeFragment.TAG`) now opens `WhatsNewFragment` or `SavedFragment`, whichever was used last (`HomeTabs`). Both are ordinary episode lists with a tab bar added under their toolbar; switching tabs replaces the fragment. There is no swipeable pager, because a horizontal swipe on an episode is a swipe action. Upstream's `HomeFragment` and its dashboard sections are unchanged and no longer used.
+
+| Screen | Base class | Filter | Default sort |
+| --- | --- | --- | --- |
+| What's New | `InboxFragment` | New episodes published within the age limit (`FeedItemFilter.withPublishedAfter`) | Inbox sort order |
+| Saved | `EpisodesListFragment` | `is_saved`, all podcast states, plus All, Unplayed, In progress or Offline | Date saved (`SortOrder.SAVED_NEW_OLD`) |
+
+Other changes:
+
+- `SortOrder.SAVED_OLD_NEW` and `SAVED_NEW_OLD` sort by `Saved.saved_at`. `FeedItemSortQuery` now also implements the podcast-title orders in SQL; before, they fell back to publication date.
+- `DBWriter.removeNewFlagsPublishedBefore` backs "Mark older as reviewed". It only changes the new mark.
+- `SaveActions` is the single place that saves (and clears the new mark) or removes with Undo. The episode menu, multi-select, `SaveSwipeAction` and the episode screen use it.
+- `DBWriter.removeSavedItemsWithUndo` keeps the removed rows, so Undo restores the original save date and origin.
+- `DownloadServiceInterfaceImpl.downloadNow` also clears the new mark, so a user-started download leaves What's New at once.
+- `StreamActionButton` shows Play, and streaming is the default for episodes that are not downloaded (`prefStreamOverDownload` defaults to true), so the list button is Play whether or not the audio is on the phone.
+- Bottom navigation shows the first three visible destinations plus More (upstream shows four). The default order is Home, Queue, Subscriptions, Downloads, Inbox, Episodes, and so on; it stays customisable.
+- Count badges for new episodes are gone from the bottom navigation and the drawer. The podcast counter defaults to none and can be switched back on.
+
 ## Installing alongside official AntennaPod (review item 4)
 
 | Item | Finding |

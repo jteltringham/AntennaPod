@@ -12,7 +12,8 @@ It installs alongside the official app (application ID `io.github.jteltringham.a
 ## Status
 
 - Milestone 0 (baseline): separate application identity and CI build. Done.
-- Milestone 1 (Saved and foreground downloads): database, import conversion, download behaviour and diagnostics. No new screens yet; the Saved list arrives with Milestone 2.
+- Milestone 1 (Saved and foreground downloads): database, import conversion, download behaviour and diagnostics. Done.
+- Milestone 2 (interface): Home with What's New and Saved, Save actions, row indicators, simpler navigation. In progress.
 
 ## Documents
 
