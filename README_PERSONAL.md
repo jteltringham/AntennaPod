@@ -20,6 +20,7 @@ It installs alongside the official app (application ID `io.github.jteltringham.a
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the fork changes upstream, and what was checked.
 - [MIGRATION.md](MIGRATION.md): moving a library from official AntennaPod.
 - [CHANGELOG_PERSONAL.md](CHANGELOG_PERSONAL.md): changes per release.
+- [TEST_REPORT.md](TEST_REPORT.md): what CI verified, and what is not verified yet.
 
 ## License
 
