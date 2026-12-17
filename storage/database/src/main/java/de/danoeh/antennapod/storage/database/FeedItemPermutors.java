@@ -87,6 +87,12 @@ public class FeedItemPermutors {
                 comparator = (f1, f2) -> f2.getMedia().getLastPlayedTimeHistory()
                         .compareTo(f1.getMedia().getLastPlayedTimeHistory());
                 break;
+            case SAVED_OLD_NEW:
+                permutor = (queue) -> sortBySaveDate(queue, false);
+                break;
+            case SAVED_NEW_OLD:
+                permutor = (queue) -> sortBySaveDate(queue, true);
+                break;
             default:
                 throw new IllegalArgumentException("Permutor not implemented");
         }
@@ -96,6 +102,16 @@ public class FeedItemPermutors {
             permutor = (queue) -> Collections.sort(queue, comparator2);
         }
         return permutor;
+    }
+
+    private static void sortBySaveDate(List<FeedItem> queue, boolean newestFirst) {
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        Map<Long, Long> savedAt = adapter.getSavedAtByItemId();
+        adapter.close();
+        Comparator<FeedItem> comparator = (f1, f2) -> Long.compare(
+                savedAt.getOrDefault(f1.getId(), 0L), savedAt.getOrDefault(f2.getId(), 0L));
+        Collections.sort(queue, newestFirst ? comparator.reversed() : comparator);
     }
 
     // Null-safe accessors
