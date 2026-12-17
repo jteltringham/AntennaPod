@@ -10,9 +10,11 @@ Official AntennaPod is not changed by any of these steps.
 
 ## Steps
 
-1. In official AntennaPod, open Settings > Import/Export > Database export, and save the file.
-2. In AntennaPod Personal, open Settings > Import/Export > Database import, and pick that file.
-3. Restart AntennaPod Personal when it asks.
+1. In official AntennaPod, open Settings > Backup & restore > Database export, and save the file, for example in Downloads.
+2. In AntennaPod Personal, open Settings > Backup & restore > Database import, confirm, and pick that file.
+3. Tap OK when it asks to restart.
+
+App settings (such as playback speed, download rules and sync accounts) are not in the database and need setting again in AntennaPod Personal.
 
 The first time the imported database opens, the fork records which episodes were downloaded (file path, date and size) and adds them all to Saved. It happens once, before anything else reads the database.
 
